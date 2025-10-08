@@ -8,6 +8,7 @@ import 'package:ads_app_fitness_model/ui/widgets/common/app_svg.dart';
 import 'package:ads_app_fitness_model/ui/widgets/common/app_text.dart';
 import 'package:ads_app_fitness_model/ui/widgets/common/custom_bounce_effect.dart';
 import 'package:ads_app_fitness_model/ui/widgets/layout/page_layout.dart';
+import 'package:percent_indicator/percent_indicator.dart';
 
 class ExerciseDetailPage extends StatefulWidget {
   final ExerciseModel exercise;
@@ -25,6 +26,8 @@ class _ExerciseDetailPageState extends State<ExerciseDetailPage> {
   Widget build(BuildContext context) {
     final ex = widget.exercise;
     final clipName = ex.title.replaceAll(' ', '');
+    final isModelLoaded = true.obs;
+    final loadProgress = 0.0.obs;
 
     return PageLayout(
       bgLinearColors: [AppColors.gray, AppColors.black],
@@ -69,20 +72,48 @@ class _ExerciseDetailPageState extends State<ExerciseDetailPage> {
                   ),
                 ),
 
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: SizedBox(
-                    height: 0.4.sh,
-                    child: Flutter3DViewer(
-                      src: ex.animationAsset,
-                      controller: _controller,
-                      onLoad: (modelAddress) async {
-                        _controller.playAnimation(
-                          animationName: clipName,
-                          loopCount: 0,
-                        );
-                      },
-                      onError: (err) => debugPrint('3D load error: $err'),
+                Obx(
+                  () => Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: SizedBox(
+                      height: 0.4.sh,
+                      child: Stack(
+                        children: [
+                          Flutter3DViewer(
+                            progressBarColor: Colors.transparent,
+                            src: ex.animationAsset,
+                            controller: _controller,
+                            onProgress: (progressValue) {
+                              loadProgress.value = progressValue;
+                              isModelLoaded.value = progressValue < 1.0;
+                            },
+                            onLoad:
+                                (modelAddress) async =>
+                                    _controller.playAnimation(
+                                      animationName: clipName,
+                                      loopCount: 0,
+                                    ),
+                            onError: (err) => debugPrint('3D load error: $err'),
+                          ),
+                          if (isModelLoaded.value)
+                            Center(
+                              child: CircularPercentIndicator(
+                                radius: 80.sp,
+                                lineWidth: 15.sp,
+                                percent: loadProgress.value,
+                                animation: true,
+                                animateFromLastPercent: true,
+                                center: AppText(
+                                  "${(loadProgress.value * 100).toStringAsFixed(0)}%",
+                                  fontSize: 24.sp,
+                                ),
+                                progressColor: AppColors.green,
+                                backgroundColor: AppColors.white,
+                                circularStrokeCap: CircularStrokeCap.round,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
